@@ -1,8 +1,8 @@
-# 塔防守卫战 / Tower Defense Guardian
+# 无尽塔防 / Endless Tower Defense
 
 <p align="center">
   <b>Unity 3D 塔防策略游戏 | Unity 3D Tower Defense Strategy Game</b><br>
-  <sub>Version 1.0.0 | Authors: 王昱宁 (Wang Yuning), 苏菩涵 (Su Puhan)</sub>
+  <sub>Version 1.0.0 | Author: 王昱宁 (Wang Yuning)</sub>
 </p>
 
 ---
@@ -12,7 +12,6 @@
 - [中文介绍](#中文介绍)
   - [项目简介](#项目简介)
   - [技术栈](#技术栈)
-  - [团队分工](#团队分工)
   - [运行部署](#运行部署)
   - [环境依赖](#环境依赖)
   - [项目亮点](#项目亮点)
@@ -21,7 +20,6 @@
 - [English Introduction](#english-introduction)
   - [Project Overview](#project-overview)
   - [Tech Stack](#tech-stack)
-  - [Team Division](#team-division)
   - [Deployment Guide](#deployment-guide)
   - [Dependencies](#dependencies)
   - [Project Highlights](#project-highlights)
@@ -34,9 +32,9 @@
 
 ### 项目简介
 
-**塔防守卫战** 是一款基于 Unity 引擎开发的 3D 塔防策略小游戏。玩家需要在敌人进攻路径旁建造不同类型的防御塔，通过合理布局和资源分配来保护水晶不被摧毁。游戏包含关卡选择、波次系统、存档系统、星级评价等完整的商业化功能体系。
+**无尽塔防** 是一款基于 Unity 引擎开发的 3D 塔防策略小游戏。玩家需要在敌人进攻路径旁建造不同类型的防御塔，通过合理布局和资源分配来保护基地不被摧毁。游戏包含关卡选择、波次系统、存档系统、星级评价等完整的商业化功能体系。
 
-**开发目的**：本项目旨在实现一款具有完整核心玩法与商业级功能体系的塔防游戏，通过自研数值平衡系统、波次控制机制与模块化架构设计，锻炼游戏架构设计能力与团队协作开发能力，为后续上架发布奠定技术基础。
+**开发目的**：本项目旨在实现一款具有完整核心玩法与商业级功能体系的塔防游戏，通过自研数值平衡系统、波次控制机制与模块化架构设计，锻炼游戏架构设计能力，为后续上架发布奠定技术基础。
 
 ### 技术栈
 
@@ -46,15 +44,6 @@
 - **开发平台**：Windows 10/11
 - **目标平台**：PC (Windows / Mac / Linux Standalone)
 - **架构模式**：组件化脚本架构 + 单例管理器模式
-
-### 团队分工
-
-本项目由两人协作完成，分工与软件著作权登记完全一致。
-
-| 成员 | 职责 | 具体工作 |
-|------|------|----------|
-| **王昱宁**（第一作者 / First Author） | 架构、核心玩法、角色控制、碰撞逻辑 | 游戏整体架构设计（GameData、EnemyManager、TowerManager、WaveManager 等核心系统）；敌人 AI 寻路与移动控制；塔的自动索敌、旋转与射击逻辑；子弹与敌人的碰撞检测与伤害计算；游戏状态机与胜负判定；数值平衡性设计；存档与进度系统；游戏速度控制与暂停系统 |
-| **苏菩涵** | 资源、UI 素材、音效、测试 BUG | 美术资源整合与导入（模型、贴图、粒子特效）；UI 界面设计与实现（主菜单、战斗 HUD、暂停菜单、胜利/失败面板、关卡选择界面）；音效与背景音乐系统（AudioManager）；新手教程系统（TutorialManager）；浮动文字特效（FloatingText）；敌人血条显示（EnemyHealthBar）；塔信息提示面板；全面功能测试与 Bug 修复；游戏平衡性测试与调优 |
 
 ### 运行部署
 
@@ -95,46 +84,11 @@
 | 显卡 | 支持 DirectX 11 | 图形渲染 |
 | 内存 | 8GB+ | 推荐配置 |
 
-### 演示截图
-
-> 以下为游戏运行效果示意，实际截图/GIF 请替换为最新版本。
-
-**主菜单界面**
-```
-[Assets/Screenshots/MainMenu.png]
-浮动标题动画、开始游戏、关卡选择、设置、退出按钮
-```
-
-**战斗场景**
-```
-[Assets/Screenshots/BattleScene.png]
-敌人沿路径移动、防御塔自动攻击、波次信息显示、资源 HUD
-```
-
-**暂停菜单**
-```
-[Assets/Screenshots/PauseMenu.png]
-半透明遮罩、继续/重启/设置/返回主菜单/退出游戏选项
-```
-
-**胜利结算**
-```
-[Assets/Screenshots/VictoryPanel.png]
-得分统计、星级评价（1-3星）、用时、击杀数、下一关按钮
-```
-
-**关卡选择**
-```
-[Assets/Screenshots/LevelSelect.png]
-10个关卡卡片、星级显示、锁定状态、最高分记录
-```
-
 ### 项目亮点
 
 #### 1. 自研数值平衡系统
 - 摒弃线性增长灾难，采用**渐进式难度曲线**：敌人血量、攻击、防御、速度独立参数化增长
 - 子弹伤害与塔攻击力**动态关联**，防御属性**实际生效**，避免数值虚设
-- 内置 `GameBalanceTester` 脚本，支持运行时一键检测平衡性
 
 #### 2. 波次控制机制（WaveManager）
 - 自研波次分配算法，将单调连续生成改为**多波次节奏进攻**
@@ -142,15 +96,13 @@
 - 后期波次间隔动态缩短，营造紧张感
 
 #### 3. 塔类型差异化策略
-- 5种独立配置塔型：基础炮塔、速射塔、狙击塔、范围塔、减速塔
+- 多种独立配置塔型：基础炮塔、速射塔、狙击塔、范围塔、减速塔
 - 每种塔拥有独立的攻击、射速、射程、造价参数
-- 通过 `TowerConfig` 配置表驱动，易于扩展新塔型
 
 #### 4. 完整的商业化功能体系
 - **存档系统**：关卡进度、分数、星级、音量、速度偏好持久化（PlayerPrefs）
 - **星级评价**：基于剩余血量百分比的 1-3 星动态评价
 - **游戏速度控制**：1x / 2x 实时切换
-- **新手教程**：6 步引导，自动保存完成状态
 - **音效管理**：BGM + SFX 独立控制，跨场景单例保留
 
 #### 5. 模块化组件架构
@@ -164,7 +116,7 @@
 |------|------|----------|
 | 需求分析与原型设计 | 第 1 周 | 确定塔防核心玩法、设计游戏循环、规划功能模块 |
 | 核心系统开发 | 第 2-3 周 | 敌人寻路、塔索敌射击、碰撞检测、胜负判定 |
-| 数值平衡与测试 | 第 4 周 | 修复数值灾难（原 10000 敌人/关）、调整属性曲线、Bug 修复 |
+| 数值平衡与测试 | 第 4 周 | 修复数值灾难、调整属性曲线、Bug 修复 |
 | 商业化功能开发 | 第 5-6 周 | 存档系统、波次系统、音效系统、胜利/失败面板、关卡选择 |
 | 界面与资源集成 | 第 7 周 | UI 面板、主菜单、教程、血条、浮动文字、美术资源导入 |
 | 整体测试与优化 | 第 8 周 | 全流程测试、性能优化、数值微调、文档编写 |
@@ -199,9 +151,9 @@ main (稳定分支)
 
 ### Project Overview
 
-**Tower Defense Guardian** is a 3D tower defense strategy game developed with the Unity engine. Players must build different types of defensive towers alongside enemy attack paths, using strategic placement and resource management to protect the crystal from destruction. The game features a complete commercial-grade feature set including level selection, wave-based enemy spawning, a save system, and star-rating evaluation.
+**Endless Tower Defense** is a 3D tower defense strategy game developed with the Unity engine. Players must build different types of defensive towers alongside enemy attack paths, using strategic placement and resource management to protect the base from destruction. The game features a complete commercial-grade feature set including level selection, wave-based enemy spawning, a save system, and star-rating evaluation.
 
-**Development Purpose**: This project aims to deliver a tower defense game with complete core gameplay and commercial-grade functionality. Through a self-developed numerical balance system, wave control mechanism, and modular architecture, it exercises game architecture design and team collaboration capabilities, laying a technical foundation for future publishing.
+**Development Purpose**: This project aims to deliver a tower defense game with complete core gameplay and commercial-grade functionality. Through a self-developed numerical balance system, wave control mechanism, and modular architecture, it exercises game architecture design capabilities, laying a technical foundation for future publishing.
 
 ### Tech Stack
 
@@ -211,15 +163,6 @@ main (稳定分支)
 - **Development Platform**: Windows 10/11
 - **Target Platform**: PC (Windows / Mac / Linux Standalone)
 - **Architecture Pattern**: Component-based Script Architecture + Singleton Manager Pattern
-
-### Team Division
-
-This project was collaboratively completed by two team members. The division of labor is fully consistent with the software copyright registration.
-
-| Member | Role | Specific Tasks |
-|--------|------|----------------|
-| **Wang Yuning** (First Author) | Architecture, Core Gameplay, Character Control, Collision Logic | Overall game architecture design (GameData, EnemyManager, TowerManager, WaveManager, etc.); Enemy AI pathfinding and movement control; Tower auto-targeting, rotation, and shooting logic; Bullet-enemy collision detection and damage calculation; Game state machine and win/loss judgment; Numerical balance design; Save and progress system; Game speed control and pause system |
-| **Su Puhan** | Resources, UI Assets, Audio, Testing & Bug Fixes | Art resource integration and import (models, textures, particle effects); UI design and implementation (main menu, battle HUD, pause menu, victory/defeat panels, level selection); Audio and background music system (AudioManager); New player tutorial system (TutorialManager); Floating text effects (FloatingText); Enemy health bar display (EnemyHealthBar); Tower info tooltip panel; Comprehensive functional testing and bug fixing; Game balance testing and tuning |
 
 ### Deployment Guide
 
@@ -265,7 +208,6 @@ This project was collaboratively completed by two team members. The division of 
 #### 1. Self-Developed Numerical Balance System
 - Abandons linear growth disasters in favor of a **progressive difficulty curve**: enemy HP, attack, defense, and speed use independently parameterized growth
 - Bullet damage is **dynamically linked** to tower attack power, and defense attributes **actually take effect**
-- Includes a built-in `GameBalanceTester` script for one-click runtime balance checking
 
 #### 2. Wave Control Mechanism (WaveManager)
 - Self-developed wave allocation algorithm transforms monotonous continuous spawning into **multi-wave rhythmic attacks**
@@ -273,15 +215,13 @@ This project was collaboratively completed by two team members. The division of 
 - Later wave intervals dynamically shorten to create tension
 
 #### 3. Tower Type Differentiation Strategy
-- 5 independently configured tower types: Basic Turret, Rapid-Fire Turret, Sniper Turret, Area Turret, Slowing Turret
+- Multiple independently configured tower types: Basic Turret, Rapid-Fire Turret, Sniper Turret, Area Turret, Slowing Turret
 - Each tower has independent attack, fire rate, range, and cost parameters
-- Driven by the `TowerConfig` configuration table for easy expansion of new tower types
 
 #### 4. Complete Commercial-Grade Feature Set
 - **Save System**: Persistent storage for level progress, scores, stars, volume, and speed preferences (via PlayerPrefs)
 - **Star Rating**: Dynamic 1-3 star evaluation based on remaining HP percentage
 - **Game Speed Control**: Real-time switching between 1x and 2x speed
-- **Tutorial System**: 6-step guided tutorial with automatic completion state saving
 - **Audio Management**: Independent BGM + SFX control with cross-scene singleton persistence
 
 #### 5. Modular Component Architecture
@@ -295,7 +235,7 @@ This project was collaboratively completed by two team members. The division of 
 |-------|----------|------------|
 | Requirements & Prototyping | Week 1 | Finalize core tower defense gameplay, design game loop, plan functional modules |
 | Core System Development | Weeks 2-3 | Enemy pathfinding, tower targeting/shooting, collision detection, win/loss judgment |
-| Balance & Testing | Week 4 | Fix numerical disasters (originally 10,000 enemies/level), adjust attribute curves, bug fixing |
+| Balance & Testing | Week 4 | Fix numerical disasters, adjust attribute curves, bug fixing |
 | Commercial Feature Dev | Weeks 5-6 | Save system, wave system, audio system, victory/defeat panels, level selection |
 | UI & Asset Integration | Week 7 | UI panels, main menu, tutorial, health bars, floating text, art resource import |
 | Final Testing & Polish | Week 8 | Full-flow testing, performance optimization, numerical tuning, documentation |
@@ -328,12 +268,12 @@ main (stable branch)
 
 ## License / 许可证
 
-本项目由 **王昱宁、苏菩涵** 共同开发完成，版权归开发者所有。
+本项目由 **王昱宁** 开发完成，版权归开发者所有。
 
-This project was co-developed by **Wang Yuning** and **Su Puhan**. All rights reserved.
+This project was developed by **Wang Yuning**. All rights reserved.
 
 ---
 
 <p align="center">
-  <sub>Made with Unity | Crafted by Wang Yuning & Su Puhan</sub>
+  <sub>Made with Unity | Crafted by Wang Yuning</sub>
 </p>
