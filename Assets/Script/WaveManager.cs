@@ -129,6 +129,7 @@ public class WaveManager : MonoBehaviour
             
             if (currentWave < waves.Count)
             {
+                isWaitingForNextWave = true;
                 nextWaveTimer = waves[currentWave - 1].delayAfterWave;
                 if (nextWaveTimerText != null)
                     nextWaveTimerText.gameObject.SetActive(true);
@@ -141,6 +142,7 @@ public class WaveManager : MonoBehaviour
                     yield return null;
                 }
                 
+                isWaitingForNextWave = false;
                 if (nextWaveTimerText != null)
                     nextWaveTimerText.gameObject.SetActive(false);
             }
@@ -276,4 +278,6 @@ public class WaveManager : MonoBehaviour
     public int CurrentWave => currentWave + 1;
     public int TotalWaves => waves.Count;
     public bool IsSpawning => isSpawning;
+    public bool IsWaitingForNextWave => isWaitingForNextWave;
+    public bool AllWavesComplete => currentWave >= waves.Count && !isSpawning;
 }

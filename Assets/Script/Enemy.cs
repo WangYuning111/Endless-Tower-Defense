@@ -154,18 +154,8 @@ public class Enemy : MonoBehaviour
                     enemyManager?.Stop();
                 }
                 
-                bool wasLastEnemy = enemyManager != null && enemyManager.enemys.Count == 1;
                 enemyManager?.enemys.Remove(gameObject);
-                
-                if (wasLastEnemy && GameData.homeHP > 0)
-                {
-                    Debug.Log($"[Enemy] Move: 到达终点, wasLastEnemy={wasLastEnemy}, homeHP={GameData.homeHP}, 调用 ShowGameResult(true)");
-                    uiManager?.ShowGameResult(true);
-                }
-                else
-                {
-                    Debug.Log($"[Enemy] Move: 到达终点, wasLastEnemy={wasLastEnemy}, homeHP={GameData.homeHP}, enemys.Count={enemyManager?.enemys.Count ?? 0}");
-                }
+                Debug.Log($"[Enemy] Move: 到达终点, homeHP={GameData.homeHP}");
                 
                 Destroy(gameObject);
                 return;
@@ -221,8 +211,6 @@ public class Enemy : MonoBehaviour
             animator.Play("death_1");
         }
         
-        bool wasLastEnemy = enemyManager != null && enemyManager.enemys.Count == 1;
-        
         if (enemyManager != null)
         {
             enemyManager.enemys.Remove(gameObject);
@@ -237,16 +225,6 @@ public class Enemy : MonoBehaviour
         if (uiManager != null)
         {
             uiManager.ShowCoinGain((int)gold);
-        }
-        
-        if (wasLastEnemy && GameData.homeHP > 0)
-        {
-            Debug.Log($"[Enemy] Die: wasLastEnemy={wasLastEnemy}, homeHP={GameData.homeHP}, 调用 ShowGameResult(true)");
-            uiManager?.ShowGameResult(true);
-        }
-        else
-        {
-            Debug.Log($"[Enemy] Die: wasLastEnemy={wasLastEnemy}, homeHP={GameData.homeHP}, enemys.Count={enemyManager?.enemys.Count ?? 0}");
         }
         
         CoinManager coinManager = GameObject.Find("CoinManager")?.GetComponent<CoinManager>();

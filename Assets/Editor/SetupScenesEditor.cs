@@ -336,14 +336,9 @@ public class SetupScenesEditor : EditorWindow
             // 添加 VictoryPanel（如果不存在）
             if (FindObjectOfType<VictoryPanel>() == null)
             {
-                Canvas canvas = FindObjectOfType<Canvas>();
-                if (canvas != null)
-                {
-                    GameObject victoryPanelGO = new GameObject("VictoryPanel");
-                    victoryPanelGO.transform.SetParent(canvas.transform, false);
-                    VictoryPanel vp = victoryPanelGO.AddComponent<VictoryPanel>();
-                    vp.panel = CreatePanel(victoryPanelGO.transform, "VictoryContent", new Vector2(0.25f, 0.25f), new Vector2(0.75f, 0.75f));
-                }
+                GameObject victoryPanelGO = new GameObject("VictoryPanel");
+                victoryPanelGO.AddComponent<VictoryPanel>();
+                Debug.Log("[SetupScenesEditor] 创建 VictoryPanel（自包含UI，无需手动设置面板）");
             }
 
             EditorSceneManager.SaveScene(scene);

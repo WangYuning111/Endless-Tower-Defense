@@ -20,12 +20,12 @@ public class GameData
     public static void SetLevelData(int level)
     {
         levelId = level;
-        coins = 500 + level * 200;
-        enemyCount = 20 + level * 10;
+        coins = 500 + (level - 1) * 200;
+        enemyCount = 30 + (level - 1) * 5;
         allEnemyCount = enemyCount;
         killCount = 0;
         time = 0;
-        homeHP = 300;
+        homeHP = 500;
         maxHomeHP = homeHP;
         gameSpeed = 1f;
         EnterGameDirectly = false;

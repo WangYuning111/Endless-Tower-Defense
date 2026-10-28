@@ -50,7 +50,7 @@ public class Tower : MonoBehaviour
                 break;
             case 400:
                 tower.towerName = "重击炮塔";
-                tower.attack = 550;
+                tower.attack = 300;
                 tower.attackSpeed = 1.0f;
                 tower.attackRange = 10;
                 tower.recharge = 1.0f;

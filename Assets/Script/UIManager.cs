@@ -31,26 +31,18 @@ public class UIManager : MonoBehaviour
     private Text waveText;
     private Text nextWaveTimerText;
     private Text speedText;
+    private Text levelText;
 
     private Transform failPage;
     private Button returnButton;
 
-    private Transform victoryPage;
-    private Text victoryScoreText;
-    private Text victoryTimeText;
-    private Text victoryKillsText;
-    private Text victoryHPText;
-    private Text victoryRewardText;
-    private Image[] starImages;
-    private Button victoryNextButton;
-    private Button victoryRestartButton;
-    private Button victoryMenuButton;
-
     private TowerManager towerManager;
+    private bool gameResultShown = false;
 
     void Start()
     {
         EnsureFloatingTextManager();
+        EnsureVictoryPanel();
         
         towerManager = GameObject.Find("TowerManager")?.GetComponent<TowerManager>();
         
@@ -67,6 +59,9 @@ public class UIManager : MonoBehaviour
                 mainPage.gameObject.SetActive(false);
             
             UpdateBattleData();
+            
+            if (levelText != null)
+                levelText.text = $"第{GameData.levelId}关";
             
             StartDirectGame();
             
@@ -99,6 +94,29 @@ public class UIManager : MonoBehaviour
             waveText = battlePage.Find("WaveText")?.GetComponent<Text>();
             nextWaveTimerText = battlePage.Find("NextWaveTimer")?.GetComponent<Text>();
             speedText = battlePage.Find("SpeedText")?.GetComponent<Text>();
+
+            // 增强战斗HUD样式
+            EnhanceBattleHUD();
+
+            // 创建关卡文本（在 Time 旁边）
+            if (timeText != null && levelText == null)
+            {
+                GameObject lvlGO = new GameObject("LevelText");
+                lvlGO.transform.SetParent(timeText.transform.parent, false);
+                RectTransform lvlRect = lvlGO.AddComponent<RectTransform>();
+                // 放在 Time 右边
+                RectTransform timeRect = timeText.GetComponent<RectTransform>();
+                lvlRect.anchorMin = timeRect.anchorMin;
+                lvlRect.anchorMax = timeRect.anchorMax;
+                lvlRect.anchoredPosition = timeRect.anchoredPosition + new Vector2(120, 0);
+                lvlRect.sizeDelta = new Vector2(100, timeRect.sizeDelta.y);
+                levelText = lvlGO.AddComponent<Text>();
+                levelText.font = timeText.font;
+                levelText.fontSize = timeText.fontSize;
+                levelText.color = new Color(0.9f, 0.85f, 0.4f);
+                levelText.alignment = TextAnchor.MiddleCenter;
+                levelText.text = "第1关";
+            }
         }
 
         if (mainPage != null)
@@ -122,8 +140,11 @@ public class UIManager : MonoBehaviour
             returnButton = failPage.Find("ReturnButton")?.GetComponent<Button>();
             if (returnButton != null)
             {
-                returnButton.onClick.AddListener(OnReturnToMenu);
+                returnButton.onClick.AddListener(ReturnToMainMenu);
             }
+            
+            // 增强失败页面样式
+            EnhanceFailPage();
         }
 
         if (battlePage != null)
@@ -159,6 +180,9 @@ public class UIManager : MonoBehaviour
                     towerButtons[0].GetComponent<Image>().color = Color.yellow;
                     lastClick = towerButtons[0];
                 }
+                
+                // 增强塔按钮样式
+                EnhanceTowerButtons();
                 
                 for (int i = 0; i < towerButtons.Length; i++)
                 {
@@ -197,41 +221,13 @@ public class UIManager : MonoBehaviour
             }
         }
 
-        victoryPage = transform.Find("VictoryPanel");
-        if (victoryPage != null)
-        {
-            victoryScoreText = victoryPage.Find("ScoreText")?.GetComponent<Text>();
-            victoryTimeText = victoryPage.Find("TimeText")?.GetComponent<Text>();
-            victoryKillsText = victoryPage.Find("KillsText")?.GetComponent<Text>();
-            victoryHPText = victoryPage.Find("HPText")?.GetComponent<Text>();
-            victoryRewardText = victoryPage.Find("RewardText")?.GetComponent<Text>();
-            
-            starImages = new Image[3];
-            for (int i = 0; i < 3; i++)
-            {
-                Transform star = victoryPage.Find($"Star{i + 1}");
-                if (star != null)
-                    starImages[i] = star.GetComponent<Image>();
-            }
-            
-            victoryNextButton = victoryPage.Find("Btn_Next")?.GetComponent<Button>();
-            victoryRestartButton = victoryPage.Find("Btn_Restart")?.GetComponent<Button>();
-            victoryMenuButton = victoryPage.Find("Btn_Menu")?.GetComponent<Button>();
-            
-            if (victoryNextButton != null)
-                victoryNextButton.onClick.AddListener(OnNextLevel);
-            if (victoryRestartButton != null)
-                victoryRestartButton.onClick.AddListener(OnRestart);
-            if (victoryMenuButton != null)
-                victoryMenuButton.onClick.AddListener(OnReturnToMenu);
-            
-            victoryPage.gameObject.SetActive(false);
-        }
-
         if (waveText != null)
             waveText.gameObject.SetActive(false);
         if (nextWaveTimerText != null)
             nextWaveTimerText.gameObject.SetActive(false);
+        
+        if (enemyCountText != null)
+            enemyCountText.color = Color.red;
     }
 
     private void ToggleSimplePause()
@@ -274,6 +270,8 @@ public class UIManager : MonoBehaviour
 
     private void OnStartGameButtonClick()
     {
+        gameResultShown = false;
+        
         if (mainPage != null)
             mainPage.gameObject.SetActive(false);
         if (battlePage != null)
@@ -285,7 +283,11 @@ public class UIManager : MonoBehaviour
         UpdateBattleData();
         if (timeText != null)
             timeText.text = "00:00";
-        StartCoroutine(CountDown());
+        if (levelText != null)
+            levelText.text = $"第{GameData.levelId}关";
+        
+        StartCoroutine(SimpleCountDown());
+        StartCoroutine(SimpleVictoryCheck());
         
         if (Camera.main != null)
         {
@@ -309,6 +311,23 @@ public class UIManager : MonoBehaviour
         {
             homeHPSlider.maxValue = GameData.maxHomeHP;
             homeHPSlider.value = GameData.homeHP;
+
+            // 血量警告：低于30%时脉冲变红
+            float hpRatio = GameData.homeHP / GameData.maxHomeHP;
+            if (hpRatio <= 0.3f && hpRatio > 0)
+            {
+                float pulse = Mathf.PingPong(Time.unscaledTime * 3f, 1f);
+                Color warningColor = Color.Lerp(new Color(1f, 0.2f, 0.1f), new Color(1f, 0.5f, 0.2f), pulse);
+                var fillImg = homeHPSlider.fillRect?.GetComponent<Image>();
+                if (fillImg != null) fillImg.color = warningColor;
+                if (homeHP != null) homeHP.color = Color.Lerp(Color.red, new Color(1f, 0.6f, 0.2f), pulse);
+            }
+            else
+            {
+                var fillImg = homeHPSlider.fillRect?.GetComponent<Image>();
+                if (fillImg != null) fillImg.color = new Color(0.25f, 0.75f, 0.35f);
+                if (homeHP != null) homeHP.color = Color.white;
+            }
         }
         
         if (killText != null)
@@ -324,106 +343,57 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    IEnumerator CountDown()
+    IEnumerator SimpleCountDown()
     {
-        Debug.Log($"[UIManager] CountDown 协程开始, Time.timeScale={Time.timeScale}");
-        if (gameTips != null)
-        {
-            gameTips.gameObject.SetActive(true);
-        }
+        Debug.Log("[UIManager] SimpleCountDown 开始");
         
+        // 5秒倒计时
+        if (gameTips != null) gameTips.gameObject.SetActive(true);
         for (int i = 0; i < 5; i++)
         {
             if (gameTipsText != null)
                 gameTipsText.text = $"怪物即将到来 {5 - i}";
-            Debug.Log($"[UIManager] CountDown 倒计时: {5 - i}, Time.timeScale={Time.timeScale}");
             yield return new WaitForSecondsRealtime(1);
         }
+        if (gameTipsText != null) gameTipsText.text = " ";
+        if (gameTips != null) gameTips.gameObject.SetActive(false);
 
-        Debug.Log("[UIManager] 倒计时结束，准备启动波次");
-        
-        if (gameTipsText != null)
-            gameTipsText.text = " ";
-        if (gameTips != null)
-            gameTips.gameObject.SetActive(false);
-        
+        Debug.Log("[UIManager] 倒计时结束，启动敌人生成");
+
+        // 直接启动 EnemyManager 生成敌人，不使用波次系统
         EnemyManager enemyManager = GameObject.Find("EnemyManager")?.GetComponent<EnemyManager>();
-        if (enemyManager != null)
+        if (enemyManager == null)
         {
-            enemyManager.enabled = true;
-            Debug.Log("[UIManager] EnemyManager 已启用");
+            Debug.LogError("[UIManager] 未找到 EnemyManager！");
+            yield break;
         }
-        else
+        enemyManager.enabled = true;
+        enemyManager.Init();
+        enemyManager.StartCoroutine(enemyManager.Create());
+        Debug.Log("[UIManager] EnemyManager.Create() 已启动");
+
+        // 计时器循环
+        while (!gameResultShown)
         {
-            Debug.LogError("[UIManager] CountDown: 未找到 EnemyManager！");
-        }
-        
-        WaveManager waveManager = WaveManager.Instance ?? GameObject.Find("EnemyManager")?.GetComponent<WaveManager>();
-        if (waveManager == null)
-        {
-            waveManager = FindObjectOfType<WaveManager>();
-        }
-        if (waveManager != null)
-        {
-            Debug.Log("[UIManager] 调用 StartWaveSystem");
-            waveManager.StartWaveSystem();
-        }
-        else
-        {
-            Debug.LogWarning("[UIManager] CountDown: 未找到 WaveManager！使用 EnemyManager 自带生成逻辑");
-            if (enemyManager != null)
-            {
-                enemyManager.enabled = true;
-                enemyManager.Init();
-                enemyManager.StartCoroutine(enemyManager.Create());
-                Debug.Log("[UIManager] 已启动 EnemyManager.Create() 协程");
-            }
-            else
-            {
-                Debug.LogError("[UIManager] CountDown: EnemyManager 也未找到！无法生成敌人");
-            }
-        }
-        
-        while (GameData.homeHP > 0)
-        {
-            bool hasEnemies = false;
-            
-            if (enemyManager != null)
-            {
-                hasEnemies = enemyManager.enemys.Count > 0;
-            }
-            else
-            {
-                Enemy[] enemies = FindObjectsOfType<Enemy>();
-                hasEnemies = enemies.Length > 0;
-            }
-            
-            if (!hasEnemies)
-            {
-                break;
-            }
-            
             yield return new WaitForSecondsRealtime(1);
             GameData.time += 1;
-            float second = GameData.time % 60;
             if (timeText != null)
-                timeText.text = $"{(int)(GameData.time / 60)}:{second.ToString("00")}";
+                timeText.text = $"{(int)(GameData.time / 60)}:{GameData.time % 60:00}";
         }
-        
-        if (GameData.homeHP > 0)
-        {
-            ShowGameResult(true);
-        }
-        else
-        {
-            ShowGameResult(false);
-        }
-        
-        Debug.Log($"[UIManager] CountDown 循环结束. homeHP={GameData.homeHP}");
+        Debug.Log("[UIManager] SimpleCountDown 结束");
     }
 
     public void ShowGameResult(bool win)
     {
+        if (gameResultShown)
+        {
+            Debug.Log($"[UIManager] ShowGameResult called but already shown (win={win}), ignoring");
+            return;
+        }
+        gameResultShown = true;
+        
+        StopAllCoroutines();
+        
         if (!win)
         {
             if (failPage != null)
@@ -438,13 +408,16 @@ public class UIManager : MonoBehaviour
         }
         else
         {
+            Debug.Log("[UIManager] ShowGameResult(true): 显示胜利页面");
+            EnsureVictoryPanel();
+            
             if (VictoryPanel.Instance != null)
             {
                 VictoryPanel.Instance.ShowResult();
             }
-            else if (victoryPage != null)
+            else
             {
-                ShowVictoryPanel();
+                Debug.LogError("[UIManager] ShowGameResult(true): VictoryPanel.Instance 为 null！");
             }
             
             if (Camera.main != null)
@@ -456,90 +429,24 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    private void ShowVictoryPanel()
+    private void EnsureVictoryPanel()
     {
-        if (victoryPage == null) return;
-        
-        float hpPercentage = (GameData.homeHP / GameData.maxHomeHP) * 100;
-        float timeBonus = Mathf.Max(0, 1000 - GameData.time * 2);
-        float killBonus = GameData.killCount * 50;
-        float hpBonus = hpPercentage * 10;
-        float totalScore = killBonus + hpBonus + timeBonus;
-        
-        int stars = hpPercentage > 80 ? 3 : hpPercentage > 40 ? 2 : 1;
-        
-        if (victoryScoreText != null)
-            victoryScoreText.text = $"得分: {Mathf.Ceil(totalScore)}";
-        if (victoryTimeText != null)
-            victoryTimeText.text = $"用时: {Mathf.Floor(GameData.time / 60)}分{Mathf.Floor(GameData.time % 60)}秒";
-        if (victoryKillsText != null)
-            victoryKillsText.text = $"击杀: {GameData.killCount}";
-        if (victoryHPText != null)
-            victoryHPText.text = $"剩余血量: {Mathf.Ceil(GameData.homeHP)}/{GameData.maxHomeHP}";
-        
-        int reward = 100 + GameData.levelId * 50;
-        GameData.coins += reward;
-        if (victoryRewardText != null)
-            victoryRewardText.text = $"奖励: +{reward}金币";
-        
-        SaveManager.SaveLevelProgress(GameData.levelId, Mathf.CeilToInt(totalScore), stars);
-        
-        if (GameData.levelId >= 5 && victoryNextButton != null)
+        if (VictoryPanel.Instance != null && VictoryPanel.Instance.gameObject != null) 
         {
-            victoryNextButton.interactable = false;
-            Image btnImage = victoryNextButton.GetComponent<Image>();
-            if (btnImage != null)
-                btnImage.color = Color.gray;
+            Debug.Log("[UIManager] EnsureVictoryPanel: VictoryPanel.Instance 已存在，跳过创建");
+            return;
         }
         
-        victoryPage.gameObject.SetActive(true);
-        
-        StartCoroutine(ShowStarsAnimation(stars));
-    }
-
-    private IEnumerator ShowStarsAnimation(int stars)
-    {
-        if (starImages == null) yield break;
-        
-        for (int i = 0; i < stars && i < starImages.Length; i++)
-        {
-            if (starImages[i] == null) continue;
-            
-            starImages[i].transform.localScale = Vector3.zero;
-            starImages[i].enabled = true;
-            
-            float timer = 0;
-            while (timer < 0.5f)
-            {
-                timer += Time.deltaTime;
-                starImages[i].transform.localScale = Vector3.Lerp(Vector3.zero, Vector3.one, timer / 0.5f);
-                yield return null;
-            }
-            
-            yield return new WaitForSeconds(0.2f);
-        }
-    }
-
-    private void OnNextLevel()
-    {
-        GameData.levelId++;
-        RestartGame();
-    }
-
-    private void OnRestart()
-    {
-        RestartGame();
-    }
-
-    private void OnReturnToMenu()
-    {
-        ReturnToMainMenu();
+        Debug.Log("[UIManager] 创建 VictoryPanel GameObject");
+        GameObject vpGO = new GameObject("VictoryPanel");
+        vpGO.AddComponent<VictoryPanel>();
     }
 
     public void RestartGame()
     {
         Debug.Log("[UIManager] RestartGame 开始");
         StopAllCoroutines();
+        gameResultShown = false;
         
         GameData.SetLevelData(GameData.levelId);
         Debug.Log($"[UIManager] GameData 重置: levelId={GameData.levelId}, enemyCount={GameData.enemyCount}, allEnemyCount={GameData.allEnemyCount}, homeHP={GameData.homeHP}");
@@ -549,47 +456,31 @@ public class UIManager : MonoBehaviour
         {
             enemyManager.Reset();
             enemyManager.enabled = false;
-            Debug.Log($"[UIManager] EnemyManager 已重置并禁用, enabled={enemyManager.enabled}, path.Length={enemyManager.path?.Length ?? 0}");
+            Debug.Log($"[UIManager] EnemyManager 已重置并禁用");
         }
         else
         {
             Debug.LogError("[UIManager] 未找到 EnemyManager！");
         }
         
-        WaveManager waveManager = WaveManager.Instance ?? GameObject.Find("EnemyManager")?.GetComponent<WaveManager>();
-        if (waveManager == null)
-        {
-            waveManager = FindObjectOfType<WaveManager>();
-        }
-        if (waveManager != null)
-        {
-            Debug.Log($"[UIManager] WaveManager 找到, enabled={waveManager.enabled}, gameObject.active={waveManager.gameObject.activeSelf}");
-            waveManager.ResetWave();
-            Debug.Log("[UIManager] WaveManager 已重置");
-        }
-        else
-        {
-            Debug.LogWarning("[UIManager] 未找到 WaveManager！将使用 EnemyManager 自带生成逻辑");
-        }
-        
         ClearAllTowers();
         
         Time.timeScale = 1f;
-        Debug.Log($"[UIManager] Time.timeScale 设置为 {Time.timeScale}");
         
         UpdateBattleData();
         if (timeText != null)
             timeText.text = "00:00";
+        if (levelText != null)
+            levelText.text = $"第{GameData.levelId}关";
         
         if (battlePage != null)
             battlePage.gameObject.SetActive(true);
-        if (victoryPage != null)
-            victoryPage.gameObject.SetActive(false);
         if (failPage != null)
             failPage.gameObject.SetActive(false);
         
         Debug.Log("[UIManager] 开始倒计时协程");
-        StartCoroutine(CountDown());
+        StartCoroutine(SimpleCountDown());
+        StartCoroutine(SimpleVictoryCheck());
         
         if (Camera.main != null)
         {
@@ -630,6 +521,8 @@ public class UIManager : MonoBehaviour
     {
         StopAllCoroutines();
         Time.timeScale = 1f;
+        GameData.SetLevelData(GameData.levelId);
+        GameData.EnterGameDirectly = false;
         SceneManager.LoadScene("Game");
     }
 
@@ -652,9 +545,6 @@ public class UIManager : MonoBehaviour
         
         if (battlePage != null)
             battlePage.gameObject.SetActive(true);
-        
-        if (victoryPage != null)
-            victoryPage.gameObject.SetActive(false);
         
         if (failPage != null)
             failPage.gameObject.SetActive(false);
@@ -700,84 +590,240 @@ public class UIManager : MonoBehaviour
 
     private void StartDirectGame()
     {
+        gameResultShown = false;
+        
         EnemyManager enemyManager = GameObject.Find("EnemyManager")?.GetComponent<EnemyManager>();
         if (enemyManager != null)
+        {
             enemyManager.enabled = true;
-        
-        WaveManager waveManager = WaveManager.Instance ?? GameObject.Find("EnemyManager")?.GetComponent<WaveManager>();
-        if (waveManager == null)
-        {
-            waveManager = FindObjectOfType<WaveManager>();
-        }
-        if (waveManager != null)
-        {
-            waveManager.StartWaveSystem();
-        }
-        else
-        {
-            if (enemyManager != null)
-            {
-                enemyManager.Init();
-                enemyManager.StartCoroutine(enemyManager.Create());
-            }
+            enemyManager.Init();
+            enemyManager.StartCoroutine(enemyManager.Create());
         }
         
-        StartCoroutine(VictoryCheckLoop());
+        StartCoroutine(SimpleVictoryCheck());
     }
     
-    private IEnumerator VictoryCheckLoop()
+    private IEnumerator SimpleVictoryCheck()
     {
-        Debug.Log("[UIManager] VictoryCheckLoop 开始");
+        Debug.Log("[UIManager] SimpleVictoryCheck 开始");
         
-        while (GameData.homeHP > 0)
+        EnemyManager enemyManager = null;
+        
+        while (!gameResultShown)
         {
-            bool hasEnemies = false;
-            
-            EnemyManager enemyManager = GameObject.Find("EnemyManager")?.GetComponent<EnemyManager>();
-            if (enemyManager != null)
-            {
-                foreach (GameObject enemyObj in enemyManager.enemys)
-                {
-                    if (enemyObj != null)
-                    {
-                        Enemy enemyComp = enemyObj.GetComponent<Enemy>();
-                        if (enemyComp != null && enemyComp.IsAlive())
-                        {
-                            hasEnemies = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                Enemy[] enemies = FindObjectsOfType<Enemy>();
-                foreach (Enemy enemy in enemies)
-                {
-                    if (enemy.IsAlive())
-                    {
-                        hasEnemies = true;
-                        break;
-                    }
-                }
-            }
-            
-            if (!hasEnemies)
-            {
-                int totalSpawned = GameData.allEnemyCount - GameData.enemyCount;
-                if (totalSpawned >= GameData.allEnemyCount || GameData.enemyCount <= 0)
-                {
-                    Debug.Log($"[UIManager] VictoryCheckLoop: 没有存活敌人且所有敌人已生成, homeHP={GameData.homeHP}, 显示胜利");
-                    ShowGameResult(true);
-                    yield break;
-                }
-            }
-            
             yield return new WaitForSecondsRealtime(0.5f);
+            
+            if (enemyManager == null)
+                enemyManager = GameObject.Find("EnemyManager")?.GetComponent<EnemyManager>();
+            
+            // 失败：基地血量归零
+            if (GameData.homeHP <= 0)
+            {
+                Debug.Log("[UIManager] SimpleVictoryCheck: homeHP<=0, 失败");
+                ShowGameResult(false);
+                yield break;
+            }
+            
+            // 胜利：所有敌人已生成 且 场上没有存活敌人
+            if (GameData.enemyCount <= 0 && enemyManager != null && enemyManager.enemys.Count == 0)
+            {
+                Debug.Log($"[UIManager] SimpleVictoryCheck: 胜利! enemyCount={GameData.enemyCount}, enemys.Count={enemyManager.enemys.Count}, killCount={GameData.killCount}/{GameData.allEnemyCount}");
+                ShowGameResult(true);
+                yield break;
+            }
         }
-        
-        Debug.Log($"[UIManager] VictoryCheckLoop: homeHP<=0, 显示失败");
-        ShowGameResult(false);
+        Debug.Log("[UIManager] SimpleVictoryCheck 结束");
+    }
+
+    private void EnhanceBattleHUD()
+    {
+        // 给所有HUD文字添加阴影和描边效果
+        Text[] hudTexts = { homeHP, homeHPMax, killText, coinsText, enemyCountText, timeText, speedText };
+        foreach (Text txt in hudTexts)
+        {
+            if (txt == null) continue;
+            
+            // 添加阴影
+            Shadow shadow = txt.gameObject.GetComponent<Shadow>();
+            if (shadow == null)
+            {
+                shadow = txt.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0.1f, 0.25f, 0.7f);
+                shadow.effectDistance = new Vector2(2, -2);
+            }
+
+            // 添加描边
+            Outline outline = txt.gameObject.GetComponent<Outline>();
+            if (outline == null)
+            {
+                outline = txt.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0.05f, 0.08f, 0.15f, 0.5f);
+                outline.effectDistance = new Vector2(1, 1);
+            }
+
+            txt.fontStyle = FontStyle.Bold;
+        }
+
+        // 增强血量滑条样式
+        if (homeHPSlider != null)
+        {
+            // 滑条背景
+            if (homeHPSlider.targetGraphic != null)
+            {
+                Image bgImg = homeHPSlider.targetGraphic as Image;
+                if (bgImg != null)
+                {
+                    bgImg.color = new Color(0.08f, 0.12f, 0.18f, 0.9f);
+                }
+            }
+
+            // 滑条填充
+            if (homeHPSlider.fillRect != null)
+            {
+                Image fillImg = homeHPSlider.fillRect.GetComponent<Image>();
+                if (fillImg != null)
+                {
+                    fillImg.color = new Color(0.25f, 0.75f, 0.35f);
+                }
+
+                // 填充发光
+                GameObject fillGlow = homeHPSlider.fillRect.Find("FillGlow")?.gameObject;
+                if (fillGlow == null)
+                {
+                    fillGlow = new GameObject("FillGlow");
+                    fillGlow.transform.SetParent(homeHPSlider.fillRect, false);
+                    RectTransform glowRect = fillGlow.AddComponent<RectTransform>();
+                    glowRect.anchorMin = Vector2.zero;
+                    glowRect.anchorMax = Vector2.one;
+                    glowRect.sizeDelta = new Vector2(0, 4);
+                    glowRect.anchoredPosition = new Vector2(0, 2);
+                    Image glowImg = fillGlow.AddComponent<Image>();
+                    glowImg.color = new Color(0.4f, 0.9f, 0.5f, 0.2f);
+                    glowImg.raycastTarget = false;
+                }
+            }
+        }
+
+        // 增强倒计时文字样式
+        if (timeText != null)
+        {
+            timeText.fontSize = Mathf.Max(timeText.fontSize, 20);
+            timeText.color = new Color(0.85f, 0.90f, 1.0f);
+        }
+
+        // 增强敌人计数
+        if (enemyCountText != null)
+        {
+            enemyCountText.fontSize = Mathf.Max(enemyCountText.fontSize, 18);
+            enemyCountText.color = new Color(1f, 0.4f, 0.35f);
+        }
+
+        Debug.Log("[UIManager] 战斗HUD样式增强完成");
+    }
+
+    private void EnhanceFailPage()
+    {
+        if (failPage == null) return;
+
+        // 增强失败页面文字
+        Text[] failTexts = failPage.GetComponentsInChildren<Text>(true);
+        foreach (Text txt in failTexts)
+        {
+            if (txt.gameObject.name.Contains("Title") || txt.fontSize >= 30)
+            {
+                Shadow shadow = txt.gameObject.GetComponent<Shadow>();
+                if (shadow == null)
+                {
+                    shadow = txt.gameObject.AddComponent<Shadow>();
+                    shadow.effectColor = new Color(0.8f, 0.15f, 0.1f, 0.7f);
+                    shadow.effectDistance = new Vector2(3, -3);
+                }
+                txt.color = new Color(1f, 0.25f, 0.2f);
+            }
+
+            Outline outline = txt.gameObject.GetComponent<Outline>();
+            if (outline == null)
+            {
+                outline = txt.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0.1f, 0.05f, 0.05f, 0.5f);
+                outline.effectDistance = new Vector2(1, 1);
+            }
+        }
+
+        // 增强返回按钮
+        if (returnButton != null)
+        {
+            Image btnImg = returnButton.GetComponent<Image>();
+            if (btnImg != null)
+            {
+                btnImg.color = new Color(0.08f, 0.12f, 0.18f, 0.95f);
+            }
+
+            ColorBlock colors = returnButton.colors;
+            colors.normalColor = new Color(0.08f, 0.12f, 0.18f, 0.95f);
+            colors.highlightedColor = new Color(0.15f, 0.25f, 0.35f, 0.98f);
+            colors.pressedColor = new Color(0.5f, 0.2f, 0.15f, 0.8f);
+            colors.fadeDuration = 0.15f;
+            returnButton.colors = colors;
+
+            Text btnText = returnButton.GetComponentInChildren<Text>();
+            if (btnText != null)
+            {
+                btnText.fontStyle = FontStyle.Bold;
+                Shadow btnShadow = btnText.gameObject.GetComponent<Shadow>();
+                if (btnShadow == null)
+                {
+                    btnShadow = btnText.gameObject.AddComponent<Shadow>();
+                    btnShadow.effectColor = new Color(0f, 0.2f, 0.4f, 0.5f);
+                    btnShadow.effectDistance = new Vector2(1, -1);
+                }
+            }
+        }
+
+        // 增强失败页面背景
+        Image failBg = failPage.GetComponent<Image>();
+        if (failBg != null)
+        {
+            failBg.color = new Color(0.03f, 0.02f, 0.02f, 0.85f);
+        }
+
+        Debug.Log("[UIManager] 失败页面样式增强完成");
+    }
+
+    private void EnhanceTowerButtons()
+    {
+        if (towerButtons == null) return;
+
+        foreach (Button btn in towerButtons)
+        {
+            if (btn == null) continue;
+
+            Image btnImg = btn.GetComponent<Image>();
+            if (btnImg != null)
+            {
+                btnImg.color = new Color(0.08f, 0.12f, 0.18f, 0.85f);
+            }
+
+            ColorBlock colors = btn.colors;
+            colors.normalColor = new Color(0.08f, 0.12f, 0.18f, 0.85f);
+            colors.highlightedColor = new Color(0.12f, 0.20f, 0.30f, 0.95f);
+            colors.pressedColor = new Color(0.3f, 0.5f, 0.7f, 0.8f);
+            colors.fadeDuration = 0.12f;
+            btn.colors = colors;
+
+            Text[] btnTexts = btn.GetComponentsInChildren<Text>();
+            foreach (Text txt in btnTexts)
+            {
+                txt.fontStyle = FontStyle.Bold;
+                Shadow s = txt.gameObject.GetComponent<Shadow>();
+                if (s == null)
+                {
+                    s = txt.gameObject.AddComponent<Shadow>();
+                    s.effectColor = new Color(0f, 0.15f, 0.3f, 0.5f);
+                    s.effectDistance = new Vector2(1, -1);
+                }
+            }
+        }
     }
 
     public void CoinTips()
@@ -817,17 +863,10 @@ public class UIManager : MonoBehaviour
 
     void Update()
     {
-        if (waveText != null && WaveManager.Instance != null)
+        if (!gameResultShown && GameData.enemyCount <= 0 && GameData.killCount >= GameData.allEnemyCount && GameData.homeHP > 0)
         {
-            if (WaveManager.Instance.IsSpawning)
-            {
-                waveText.gameObject.SetActive(true);
-                waveText.text = $"第 {WaveManager.Instance.CurrentWave} / {WaveManager.Instance.TotalWaves} 波";
-            }
-            else
-            {
-                waveText.gameObject.SetActive(false);
-            }
+            Debug.Log($"[UIManager] Update: enemyCount={GameData.enemyCount}, killCount={GameData.killCount}, allEnemyCount={GameData.allEnemyCount}, homeHP={GameData.homeHP}, 显示胜利页面");
+            ShowGameResult(true);
         }
     }
 }

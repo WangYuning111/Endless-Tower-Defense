@@ -99,9 +99,26 @@ public class PauseMenu : MonoBehaviour
         {
             GameObject panelObj = CreateStylishPanel(canvas.transform, "PausePanel", new Vector2(0.30f, 0.12f), new Vector2(0.70f, 0.88f), "游戏暂停", true);
             pausePanel = panelObj;
-        }
 
-        CreatePauseButtons(pausePanel.transform);
+            // 内容容器（独立于装饰元素，避免 LayoutGroup 冲突）
+            GameObject contentContainer = new GameObject("ContentContainer");
+            contentContainer.transform.SetParent(pausePanel.transform, false);
+            RectTransform contentRect = contentContainer.AddComponent<RectTransform>();
+            contentRect.anchorMin = Vector2.zero;
+            contentRect.anchorMax = Vector2.one;
+            contentRect.sizeDelta = Vector2.zero;
+
+            VerticalLayoutGroup contentLayout = contentContainer.AddComponent<VerticalLayoutGroup>();
+            contentLayout.spacing = 10;
+            contentLayout.padding = new RectOffset(40, 40, 80, 30);
+            contentLayout.childAlignment = TextAnchor.MiddleCenter;
+            contentLayout.childControlWidth = true;
+            contentLayout.childControlHeight = true;
+            contentLayout.childForceExpandWidth = true;
+            contentLayout.childForceExpandHeight = false;
+
+            CreatePauseButtons(contentContainer.transform);
+        }
         CreateSettingsPanel(canvas.transform);
         CreateConfirmPanel(canvas.transform);
     }
@@ -154,12 +171,33 @@ public class PauseMenu : MonoBehaviour
         Image innerImage = innerGlow.AddComponent<Image>();
         innerImage.color = new Color(0.15f, 0.40f, 0.70f, 0.1f);
 
+        // 扫描线效果
+        GameObject scanLines = new GameObject("ScanLines");
+        scanLines.transform.SetParent(panelObj.transform, false);
+        RectTransform scanRect = scanLines.AddComponent<RectTransform>();
+        scanRect.anchorMin = Vector2.zero;
+        scanRect.anchorMax = Vector2.one;
+        scanRect.sizeDelta = new Vector2(-16, -16);
+        scanRect.anchoredPosition = Vector2.zero;
+        Image scanImage = scanLines.AddComponent<Image>();
+        scanImage.color = new Color(0.08f, 0.15f, 0.25f, 0.04f);
+        scanImage.raycastTarget = false;
+
+        // 四角装饰
+        float cornerSize = 24f;
+        float cornerThick = 2.5f;
+        Color cornerColor = new Color(0.35f, 0.70f, 1.0f, 0.6f);
+        CreateCornerDecoration(panelObj.transform, "CornerTL", new Vector2(0, 1), new Vector2(1, -1), cornerSize, cornerThick, cornerColor);
+        CreateCornerDecoration(panelObj.transform, "CornerTR", new Vector2(1, 1), new Vector2(-1, -1), cornerSize, cornerThick, cornerColor);
+        CreateCornerDecoration(panelObj.transform, "CornerBL", new Vector2(0, 0), new Vector2(1, 1), cornerSize, cornerThick, cornerColor);
+        CreateCornerDecoration(panelObj.transform, "CornerBR", new Vector2(1, 0), new Vector2(-1, 1), cornerSize, cornerThick, cornerColor);
+
         // 标题装饰线
         GameObject titleLine = new GameObject("TitleLine");
         titleLine.transform.SetParent(panelObj.transform, false);
         RectTransform lineRect = titleLine.AddComponent<RectTransform>();
-        lineRect.anchorMin = new Vector2(0.2f, 0.88f);
-        lineRect.anchorMax = new Vector2(0.8f, 0.89f);
+        lineRect.anchorMin = new Vector2(0.2f, 0.90f);
+        lineRect.anchorMax = new Vector2(0.8f, 0.91f);
         lineRect.sizeDelta = Vector2.zero;
         lineRect.anchoredPosition = Vector2.zero;
         Image lineImage = titleLine.AddComponent<Image>();
@@ -169,9 +207,9 @@ public class PauseMenu : MonoBehaviour
         GameObject titleObj = new GameObject("Title");
         titleObj.transform.SetParent(panelObj.transform, false);
         RectTransform titleRect = titleObj.AddComponent<RectTransform>();
-        titleRect.anchorMin = new Vector2(0.5f, 0.86f);
-        titleRect.anchorMax = new Vector2(0.5f, 0.96f);
-        titleRect.sizeDelta = new Vector2(300, 50);
+        titleRect.anchorMin = new Vector2(0.5f, 0.92f);
+        titleRect.anchorMax = new Vector2(0.5f, 0.98f);
+        titleRect.sizeDelta = new Vector2(300, 40);
         titleRect.anchoredPosition = Vector2.zero;
         
         Text titleText = titleObj.AddComponent<Text>();
@@ -188,20 +226,52 @@ public class PauseMenu : MonoBehaviour
 
         if (isMainPanel)
         {
-            VerticalLayoutGroup layout = panelObj.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 14;
-            layout.padding = new RectOffset(40, 40, 60, 30);
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-
-            ContentSizeFitter fitter = panelObj.AddComponent<ContentSizeFitter>();
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            // 面板自身仅作装饰容器，LayoutGroup 由外部 contentContainer 管理
         }
 
         return panelObj;
+    }
+
+    private void CreateCornerDecoration(Transform parent, string name, Vector2 anchorDir, Vector2 sizeDir, float size, float thickness, Color color)
+    {
+        // 水平线段
+        GameObject hLine = new GameObject(name + "_H");
+        hLine.transform.SetParent(parent, false);
+        RectTransform hRect = hLine.AddComponent<RectTransform>();
+        hRect.anchorMin = new Vector2(anchorDir.x, anchorDir.y);
+        hRect.anchorMax = new Vector2(anchorDir.x, anchorDir.y);
+        hRect.pivot = new Vector2(anchorDir.x > 0.5f ? 1 : 0, 0.5f);
+        hRect.anchoredPosition = new Vector2(sizeDir.x * 12f, sizeDir.y * 12f);
+        hRect.sizeDelta = new Vector2(size, thickness);
+        Image hImg = hLine.AddComponent<Image>();
+        hImg.color = color;
+        hImg.raycastTarget = false;
+
+        // 垂直线段
+        GameObject vLine = new GameObject(name + "_V");
+        vLine.transform.SetParent(parent, false);
+        RectTransform vRect = vLine.AddComponent<RectTransform>();
+        vRect.anchorMin = new Vector2(anchorDir.x, anchorDir.y);
+        vRect.anchorMax = new Vector2(anchorDir.x, anchorDir.y);
+        vRect.pivot = new Vector2(0.5f, anchorDir.y > 0.5f ? 1 : 0);
+        vRect.anchoredPosition = new Vector2(sizeDir.x * 12f, sizeDir.y * 12f);
+        vRect.sizeDelta = new Vector2(thickness, size);
+        Image vImg = vLine.AddComponent<Image>();
+        vImg.color = color;
+        vImg.raycastTarget = false;
+
+        // 角点发光
+        GameObject dot = new GameObject(name + "_Dot");
+        dot.transform.SetParent(parent, false);
+        RectTransform dotRect = dot.AddComponent<RectTransform>();
+        dotRect.anchorMin = new Vector2(anchorDir.x, anchorDir.y);
+        dotRect.anchorMax = new Vector2(anchorDir.x, anchorDir.y);
+        dotRect.pivot = new Vector2(0.5f, 0.5f);
+        dotRect.anchoredPosition = new Vector2(sizeDir.x * 12f, sizeDir.y * 12f);
+        dotRect.sizeDelta = new Vector2(thickness * 3, thickness * 3);
+        Image dotImg = dot.AddComponent<Image>();
+        dotImg.color = new Color(color.r, color.g, color.b, color.a * 1.3f);
+        dotImg.raycastTarget = false;
     }
 
     private void CreatePauseButtons(Transform parent)
@@ -330,17 +400,19 @@ public class PauseMenu : MonoBehaviour
             contentObj.transform.SetParent(settingsPanel.transform, false);
 
             RectTransform contentRect = contentObj.AddComponent<RectTransform>();
-            contentRect.anchorMin = new Vector2(0.08f, 0.12f);
-            contentRect.anchorMax = new Vector2(0.92f, 0.88f);
+            contentRect.anchorMin = new Vector2(0.05f, 0.05f);
+            contentRect.anchorMax = new Vector2(0.95f, 0.86f);
             contentRect.sizeDelta = Vector2.zero;
             contentRect.anchoredPosition = Vector2.zero;
 
             VerticalLayoutGroup layout = contentObj.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 24;
-            layout.padding = new RectOffset(40, 40, 30, 20);
-            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = 20;
+            layout.padding = new RectOffset(50, 50, 40, 30);
+            layout.childAlignment = TextAnchor.UpperCenter;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
 
             // 音量说明
             CreateVolumeSection(contentObj.transform);
@@ -379,44 +451,59 @@ public class PauseMenu : MonoBehaviour
         RectTransform sectionRect = sectionObj.AddComponent<RectTransform>();
         sectionRect.anchorMin = new Vector2(0, 0.5f);
         sectionRect.anchorMax = new Vector2(1, 0.5f);
-        sectionRect.sizeDelta = new Vector2(0, 40);
+        sectionRect.sizeDelta = new Vector2(0, 44);
 
         LayoutElement layoutElement = sectionObj.AddComponent<LayoutElement>();
-        layoutElement.preferredHeight = 40;
+        layoutElement.preferredHeight = 44;
         layoutElement.flexibleWidth = 1;
 
         // 图标
         GameObject iconObj = new GameObject("Icon");
         iconObj.transform.SetParent(sectionObj.transform, false);
         RectTransform iconRect = iconObj.AddComponent<RectTransform>();
-        iconRect.anchorMin = new Vector2(0, 0.3f);
-        iconRect.anchorMax = new Vector2(0, 0.7f);
-        iconRect.sizeDelta = new Vector2(30, 30);
-        iconRect.anchoredPosition = new Vector2(15, 0);
+        iconRect.anchorMin = new Vector2(0, 0.25f);
+        iconRect.anchorMax = new Vector2(0, 0.75f);
+        iconRect.sizeDelta = new Vector2(34, 34);
+        iconRect.anchoredPosition = new Vector2(17, 0);
         Text iconText = iconObj.AddComponent<Text>();
         iconText.text = "♪";
-        iconText.fontSize = 28;
-        iconText.color = new Color(0.50f, 0.80f, 1.0f);
+        iconText.fontSize = 30;
+        iconText.color = new Color(0.30f, 0.70f, 1.0f);
         iconText.alignment = TextAnchor.MiddleCenter;
         iconText.font = legacyFont;
+
+        Shadow iconShadow = iconObj.AddComponent<Shadow>();
+        iconShadow.effectColor = new Color(0f, 0.3f, 0.6f, 0.5f);
+        iconShadow.effectDistance = new Vector2(1, -1);
 
         // 标题
         GameObject titleObj = new GameObject("Title");
         titleObj.transform.SetParent(sectionObj.transform, false);
         RectTransform titleRect = titleObj.AddComponent<RectTransform>();
-        titleRect.anchorMin = new Vector2(0.08f, 0.2f);
+        titleRect.anchorMin = new Vector2(0.1f, 0.2f);
         titleRect.anchorMax = new Vector2(0.5f, 0.8f);
         titleRect.sizeDelta = Vector2.zero;
         Text titleText = titleObj.AddComponent<Text>();
         titleText.text = "音量设置";
-        titleText.fontSize = 24;
-        titleText.color = new Color(0.70f, 0.88f, 1.0f);
+        titleText.fontSize = 26;
+        titleText.color = new Color(0.60f, 0.85f, 1.0f);
         titleText.alignment = TextAnchor.MiddleLeft;
         titleText.font = legacyFont;
 
         Shadow titleShadow = titleObj.AddComponent<Shadow>();
         titleShadow.effectColor = new Color(0f, 0.3f, 0.6f, 0.5f);
-        titleShadow.effectDistance = new Vector2(1, -1);
+        titleShadow.effectDistance = new Vector2(2, -2);
+
+        // 右侧装饰线
+        GameObject decoLine = new GameObject("DecoLine");
+        decoLine.transform.SetParent(sectionObj.transform, false);
+        RectTransform decoRect = decoLine.AddComponent<RectTransform>();
+        decoRect.anchorMin = new Vector2(0.55f, 0.45f);
+        decoRect.anchorMax = new Vector2(0.95f, 0.55f);
+        decoRect.sizeDelta = Vector2.zero;
+        Image decoImg = decoLine.AddComponent<Image>();
+        decoImg.color = new Color(0.15f, 0.35f, 0.60f, 0.4f);
+        decoImg.raycastTarget = false;
     }
 
     private void CreateSeparator(Transform parent)
@@ -446,43 +533,41 @@ public class PauseMenu : MonoBehaviour
         RectTransform sliderRect = sliderObj.AddComponent<RectTransform>();
         sliderRect.anchorMin = new Vector2(0, 0.5f);
         sliderRect.anchorMax = new Vector2(1, 0.5f);
-        sliderRect.sizeDelta = new Vector2(0, 50);
+        sliderRect.sizeDelta = new Vector2(0, 56);
 
         LayoutElement layoutElement = sliderObj.AddComponent<LayoutElement>();
-        layoutElement.preferredHeight = 50;
+        layoutElement.preferredHeight = 56;
         layoutElement.flexibleWidth = 1;
 
         // 标签
         GameObject labelObj = new GameObject("Label");
         labelObj.transform.SetParent(sliderObj.transform, false);
         RectTransform labelRect = labelObj.AddComponent<RectTransform>();
-        labelRect.anchorMin = new Vector2(0, 0.6f);
+        labelRect.anchorMin = new Vector2(0, 0.55f);
         labelRect.anchorMax = new Vector2(0.25f, 1.0f);
         labelRect.sizeDelta = Vector2.zero;
 
         Text labelText = labelObj.AddComponent<Text>();
         labelText.text = label;
-        labelText.fontSize = 20;
-        labelText.color = new Color(0.80f, 0.92f, 1.0f);
+        labelText.fontSize = 22;
+        labelText.color = new Color(0.70f, 0.88f, 1.0f);
         labelText.alignment = TextAnchor.MiddleLeft;
         labelText.font = legacyFont;
 
         Shadow labelShadow = labelObj.AddComponent<Shadow>();
-        labelShadow.effectColor = new Color(0f, 0.2f, 0.5f, 0.4f);
-        labelShadow.effectDistance = new Vector2(1, -1);
+        labelShadow.effectColor = new Color(0f, 0.3f, 0.6f, 0.5f);
+        labelShadow.effectDistance = new Vector2(2, -2);
 
         // 滑块容器
         GameObject sliderContainer = new GameObject("SliderContainer");
         sliderContainer.transform.SetParent(sliderObj.transform, false);
         RectTransform containerRect = sliderContainer.AddComponent<RectTransform>();
-        containerRect.anchorMin = new Vector2(0.28f, 0.2f);
-        containerRect.anchorMax = new Vector2(1.0f, 0.8f);
+        containerRect.anchorMin = new Vector2(0.28f, 0.15f);
+        containerRect.anchorMax = new Vector2(1.0f, 0.85f);
         containerRect.sizeDelta = Vector2.zero;
 
         // Slider
         slider = sliderContainer.AddComponent<Slider>();
-        slider.fillRect = null;
-        slider.handleRect = null;
         slider.minValue = 0;
         slider.maxValue = 1;
         slider.value = 0.8f;
@@ -491,41 +576,54 @@ public class PauseMenu : MonoBehaviour
         GameObject trackBg = new GameObject("TrackBg");
         trackBg.transform.SetParent(sliderContainer.transform, false);
         RectTransform trackRect = trackBg.AddComponent<RectTransform>();
-        trackRect.anchorMin = new Vector2(0, 0.35f);
-        trackRect.anchorMax = new Vector2(1, 0.65f);
+        trackRect.anchorMin = new Vector2(0, 0.3f);
+        trackRect.anchorMax = new Vector2(1, 0.7f);
         trackRect.sizeDelta = Vector2.zero;
         Image trackImage = trackBg.AddComponent<Image>();
-        trackImage.color = new Color(0.10f, 0.15f, 0.25f, 0.95f);
+        trackImage.color = new Color(0.06f, 0.10f, 0.20f, 0.95f);
 
-        // 圆角遮罩
-        GameObject trackMask = new GameObject("TrackMask");
-        trackMask.transform.SetParent(trackBg.transform, false);
-        RectTransform maskRect = trackMask.AddComponent<RectTransform>();
-        maskRect.anchorMin = Vector2.zero;
-        maskRect.anchorMax = Vector2.one;
-        maskRect.sizeDelta = Vector2.zero;
-        Image maskImage = trackMask.AddComponent<Image>();
-        maskImage.color = Color.white;
+        // 轨道边框
+        GameObject trackBorder = new GameObject("TrackBorder");
+        trackBorder.transform.SetParent(trackBg.transform, false);
+        RectTransform trackBorderRect = trackBorder.AddComponent<RectTransform>();
+        trackBorderRect.anchorMin = Vector2.zero;
+        trackBorderRect.anchorMax = Vector2.one;
+        trackBorderRect.sizeDelta = new Vector2(4, 4);
+        Image trackBorderImg = trackBorder.AddComponent<Image>();
+        trackBorderImg.color = new Color(0.15f, 0.35f, 0.60f, 0.5f);
+        trackBorderImg.raycastTarget = false;
 
         // 填充
         GameObject fill = new GameObject("Fill");
         fill.transform.SetParent(sliderContainer.transform, false);
         RectTransform fillRect = fill.AddComponent<RectTransform>();
-        fillRect.anchorMin = new Vector2(0, 0.3f);
-        fillRect.anchorMax = new Vector2(0.5f, 0.7f);
+        fillRect.anchorMin = new Vector2(0, 0.25f);
+        fillRect.anchorMax = new Vector2(0.5f, 0.75f);
         fillRect.sizeDelta = Vector2.zero;
         Image fillImage = fill.AddComponent<Image>();
-        fillImage.color = new Color(0.25f, 0.60f, 0.95f, 1.0f);
+        fillImage.color = new Color(0.20f, 0.55f, 0.95f, 1.0f);
         slider.fillRect = fillRect;
+
+        // 填充发光
+        GameObject fillGlow = new GameObject("FillGlow");
+        fillGlow.transform.SetParent(fill.transform, false);
+        RectTransform fillGlowRect = fillGlow.AddComponent<RectTransform>();
+        fillGlowRect.anchorMin = Vector2.zero;
+        fillGlowRect.anchorMax = Vector2.one;
+        fillGlowRect.sizeDelta = new Vector2(0, 3);
+        fillGlowRect.anchoredPosition = new Vector2(0, 1);
+        Image fillGlowImg = fillGlow.AddComponent<Image>();
+        fillGlowImg.color = new Color(0.40f, 0.75f, 1.0f, 0.3f);
+        fillGlowImg.raycastTarget = false;
 
         // 滑块
         GameObject handle = new GameObject("Handle");
         handle.transform.SetParent(sliderContainer.transform, false);
         RectTransform handleRect = handle.AddComponent<RectTransform>();
-        handleRect.sizeDelta = new Vector2(22, 22);
+        handleRect.sizeDelta = new Vector2(24, 24);
         handleRect.anchoredPosition = new Vector2(110, 0);
         Image handleImage = handle.AddComponent<Image>();
-        handleImage.color = new Color(0.55f, 0.88f, 1.0f, 1.0f);
+        handleImage.color = new Color(0.45f, 0.80f, 1.0f, 1.0f);
         slider.handleRect = handleRect;
 
         // 滑块外发光
@@ -534,9 +632,9 @@ public class PauseMenu : MonoBehaviour
         RectTransform glowRect = handleGlow.AddComponent<RectTransform>();
         glowRect.anchorMin = Vector2.zero;
         glowRect.anchorMax = Vector2.one;
-        glowRect.sizeDelta = new Vector2(10, 10);
+        glowRect.sizeDelta = new Vector2(12, 12);
         Image glowImage = handleGlow.AddComponent<Image>();
-        glowImage.color = new Color(0.25f, 0.60f, 0.95f, 0.35f);
+        glowImage.color = new Color(0.20f, 0.55f, 0.95f, 0.4f);
         glowRect.SetAsFirstSibling();
 
         // 滑块高光
@@ -545,10 +643,10 @@ public class PauseMenu : MonoBehaviour
         RectTransform highlightRect = handleHighlight.AddComponent<RectTransform>();
         highlightRect.anchorMin = new Vector2(0.2f, 0.5f);
         highlightRect.anchorMax = new Vector2(0.8f, 0.9f);
-        highlightRect.sizeDelta = new Vector2(0, 4);
-        highlightRect.anchoredPosition = new Vector2(0, 2);
+        highlightRect.sizeDelta = new Vector2(0, 5);
+        highlightRect.anchoredPosition = new Vector2(0, 3);
         Image highlightImage = handleHighlight.AddComponent<Image>();
-        highlightImage.color = new Color(1f, 1f, 1f, 0.4f);
+        highlightImage.color = new Color(1f, 1f, 1f, 0.35f);
     }
 
     private void CreateConfirmPanel(Transform parent)

@@ -51,8 +51,7 @@ public class EnemyManager : MonoBehaviour
         }
         else
         {
-            Debug.Log("[EnemyManager] WaveManager 不存在，使用 EnemyManager 自身生成逻辑");
-            StartCoroutine(Create());
+            Debug.Log("[EnemyManager] WaveManager 不存在，等待 UIManager 启动敌人生成");
         }
     }
     
@@ -268,6 +267,41 @@ public class EnemyManager : MonoBehaviour
 
     private void CreateDefaultPath()
     {
+        // 先检查是否已有路径点子对象，避免重复创建
+        List<Transform> existingPoints = new List<Transform>();
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            Transform child = transform.GetChild(i);
+            if (child.name.StartsWith("PathPoint_"))
+            {
+                existingPoints.Add(child);
+            }
+        }
+        
+        if (existingPoints.Count >= 2)
+        {
+            // 排序已有路径点
+            existingPoints.Sort((a, b) =>
+            {
+                int numA = ExtractNumber(a.name);
+                int numB = ExtractNumber(b.name);
+                return numA.CompareTo(numB);
+            });
+            path = existingPoints.ToArray();
+            Debug.Log($"[EnemyManager] 复用已有默认路径，共 {path.Length} 个路径点");
+            return;
+        }
+        
+        // 清理旧路径点
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            Transform child = transform.GetChild(i);
+            if (child.name.StartsWith("PathPoint_"))
+            {
+                DestroyImmediate(child.gameObject);
+            }
+        }
+        
         List<Transform> pathPoints = new List<Transform>();
         
         Vector3[] positions = {

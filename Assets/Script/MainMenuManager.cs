@@ -33,6 +33,7 @@ public class MainMenuManager : MonoBehaviour
     {
         SetupButtonListeners();
         LoadSettings();
+        EnhanceMainMenuUI();
         
         if (AudioManager.Instance != null)
         {
@@ -49,6 +50,90 @@ public class MainMenuManager : MonoBehaviour
         
         if (overlay != null)
             overlay.gameObject.SetActive(false);
+    }
+
+    private void EnhanceMainMenuUI()
+    {
+        // 增强标题文字
+        if (titleText != null)
+        {
+            Shadow titleShadow = titleText.gameObject.GetComponent<Shadow>();
+            if (titleShadow == null)
+            {
+                titleShadow = titleText.gameObject.AddComponent<Shadow>();
+                titleShadow.effectColor = new Color(0f, 0.3f, 0.6f, 0.7f);
+                titleShadow.effectDistance = new Vector2(3, -3);
+            }
+
+            Outline titleOutline = titleText.gameObject.GetComponent<Outline>();
+            if (titleOutline == null)
+            {
+                titleOutline = titleText.gameObject.AddComponent<Outline>();
+                titleOutline.effectColor = new Color(0.05f, 0.1f, 0.2f, 0.5f);
+                titleOutline.effectDistance = new Vector2(2, 2);
+            }
+        }
+
+        // 增强所有主菜单按钮
+        Button[] menuButtons = { startButton, levelSelectButton, settingsButton, quitButton };
+        foreach (Button btn in menuButtons)
+        {
+            if (btn == null) continue;
+
+            Image btnImg = btn.GetComponent<Image>();
+            if (btnImg != null)
+            {
+                btnImg.color = new Color(0.08f, 0.12f, 0.18f, 0.92f);
+            }
+
+            ColorBlock colors = btn.colors;
+            colors.normalColor = new Color(0.08f, 0.12f, 0.18f, 0.92f);
+            colors.highlightedColor = new Color(0.12f, 0.22f, 0.35f, 0.98f);
+            colors.pressedColor = new Color(0.10f, 0.25f, 0.45f, 1f);
+            colors.fadeDuration = 0.15f;
+            btn.colors = colors;
+
+            Text btnText = btn.GetComponentInChildren<Text>();
+            if (btnText != null)
+            {
+                btnText.fontStyle = FontStyle.Bold;
+                Shadow btnShadow = btnText.gameObject.GetComponent<Shadow>();
+                if (btnShadow == null)
+                {
+                    btnShadow = btnText.gameObject.AddComponent<Shadow>();
+                    btnShadow.effectColor = new Color(0f, 0.2f, 0.4f, 0.5f);
+                    btnShadow.effectDistance = new Vector2(1, -1);
+                }
+            }
+        }
+
+        // 增强设置面板背景
+        if (settingsBackground != null)
+        {
+            settingsBackground.color = new Color(0.04f, 0.06f, 0.10f, 0.97f);
+        }
+
+        if (panelBackground != null)
+        {
+            panelBackground.color = new Color(0.04f, 0.06f, 0.10f, 0.95f);
+        }
+
+        // 增强音量标签
+        Text[] volumeLabels = { masterVolumeLabel, musicVolumeLabel, sfxVolumeLabel };
+        foreach (Text lbl in volumeLabels)
+        {
+            if (lbl == null) continue;
+            lbl.fontStyle = FontStyle.Bold;
+            Shadow s = lbl.gameObject.GetComponent<Shadow>();
+            if (s == null)
+            {
+                s = lbl.gameObject.AddComponent<Shadow>();
+                s.effectColor = new Color(0f, 0.15f, 0.3f, 0.5f);
+                s.effectDistance = new Vector2(1, -1);
+            }
+        }
+
+        Debug.Log("[MainMenuManager] UI样式增强完成");
     }
 
     private System.Collections.IEnumerator AnimateTitle()

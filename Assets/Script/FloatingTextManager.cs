@@ -80,16 +80,21 @@ public class FloatingTextManager : MonoBehaviour
         GameObject newObj = new GameObject("FloatingText");
         Text text = newObj.AddComponent<Text>();
         text.SetFont();
-        text.fontSize = 26;
+        text.fontSize = 28;
+        text.fontStyle = FontStyle.Bold;
         text.alignment = TextAnchor.MiddleCenter;
         text.color = Color.white;
 
         Outline outline = newObj.AddComponent<Outline>();
-        outline.effectColor = Color.black;
-        outline.effectDistance = new Vector2(1.5f, 1.5f);
+        outline.effectColor = new Color(0.1f, 0.1f, 0.15f, 0.9f);
+        outline.effectDistance = new Vector2(2, 2);
+
+        Shadow shadow = newObj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
+        shadow.effectDistance = new Vector2(1, -1);
 
         RectTransform rect = newObj.GetComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(120, 40);
+        rect.sizeDelta = new Vector2(140, 45);
 
         newObj.AddComponent<FloatingText>();
         newObj.SetActive(false);
